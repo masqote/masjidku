@@ -1,0 +1,162 @@
+import React from 'react';
+import { Calendar, Clock, MapPin, Users, Filter } from 'lucide-react';
+import { Event } from '../types';
+
+interface EventListProps {
+  events: Event[];
+  selectedDate: Date;
+  onEventClick: (event: Event) => void;
+  activeFilters: string[];
+  onFilterChange: (filters: string[]) => void;
+}
+
+const eventTypes = [
+  { key: 'kajian-rutin', label: 'Kajian Rutin', color: 'emerald' },
+  { key: 'tabligh-akbar', label: 'Tabligh Akbar', color: 'blue' },
+  { key: 'buka-bersama', label: 'Buka Bersama', color: 'orange' },
+  { key: 'tarawih', label: 'Tarawih', color: 'purple' },
+  { key: 'kegiatan-sosial', label: 'Kegiatan Sosial', color: 'pink' }
+];
+
+const EventList: React.FC<EventListProps> = ({ 
+  events, 
+  selectedDate, 
+  onEventClick,
+  activeFilters,
+  onFilterChange
+}) => {
+  const getTypeColor = (type: string) => {
+    const eventType = eventTypes.find(t => t.key === type);
+    return eventType?.color || 'gray';
+  };
+
+  const getTypeLabel = (type: string) => {
+    const eventType = eventTypes.find(t => t.key === type);
+    return eventType?.label || type;
+  };
+
+  const toggleFilter = (filter: string) => {
+    if (activeFilters.includes(filter)) {
+      onFilterChange(activeFilters.filter(f => f !== filter));
+    } else {
+      onFilterChange([...activeFilters, filter]);
+    }
+  };
+
+  const formatSelectedDate = selectedDate.toLocaleDateString('id-ID', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  });
+
+  return (
+    <div className="space-y-6">
+      {/* Filter Section */}
+      <div className="bg-white rounded-xl shadow-lg p-6 border border-gray-100">
+        <div className="flex items-center space-x-3 mb-4">
+          <Filter className="w-5 h-5 text-gray-600" />
+          <h3 className="text-lg font-semibold text-gray-800">Filter Kegiatan</h3>
+        </div>
+        
+        <div className="flex flex-wrap gap-2">
+          {eventTypes.map(({ key, label, color }) => (
+            <button
+              key={key}
+              onClick={() => toggleFilter(key)}
+              className={`px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 ${
+                activeFilters.includes(key)
+                  ? `bg-${color}-100 text-${color}-700 border-2 border-${color}-300`
+                  : 'bg-gray-100 text-gray-600 border-2 border-transparent hover:bg-gray-200'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+          
+          {activeFilters.length > 0 && (
+            <button
+              onClick={() => onFilterChange([])}
+              className="px-4 py-2 rounded-full text-sm font-medium bg-red-100 text-red-700 border-2 border-red-300 hover:bg-red-200 transition-all duration-200"
+            >
+              Reset Filter
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Events Header */}
+      <div className="bg-gradient-to-r from-emerald-600 to-emerald-700 rounded-xl p-6 text-white">
+        <div className="flex items-center space-x-3">
+          <Calendar className="w-6 h-6" />
+          <div>
+            <h2 className="text-xl font-bold">Kegiatan Hari Ini</h2>
+            <p className="text-emerald-100">{formatSelectedDate}</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Events List */}
+      {events.length === 0 ? (
+        <div className="bg-white rounded-xl shadow-lg p-12 text-center border border-gray-100">
+          <Calendar className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+          <h3 className="text-xl font-semibold text-gray-600 mb-2">Tidak ada kegiatan</h3>
+          <p className="text-gray-500">
+            Tidak ada kajian atau kegiatan yang dijadwalkan pada tanggal ini.
+          </p>
+        </div>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {events.map((event) => (
+            <div
+              key={event.id}
+              onClick={() => onEventClick(event)}
+              className="bg-white rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer transform hover:-translate-y-1 border border-gray-100 overflow-hidden group"
+            >
+              <div className={`h-2 bg-gradient-to-r from-${getTypeColor(event.type)}-500 to-${getTypeColor(event.type)}-600`}></div>
+              
+              <div className="p-6">
+                <div className="flex items-start justify-between mb-4">
+                  <div className="flex-1">
+                    <h3 className="text-lg font-bold text-gray-800 mb-2 group-hover:text-emerald-600 transition-colors">
+                      {event.title}
+                    </h3>
+                    <div className="flex items-center space-x-1 text-sm text-gray-600 mb-1">
+                      <MapPin className="w-4 h-4" />
+                      <span>{event.mosque}</span>
+                    </div>
+                    <div className="flex items-center space-x-1 text-sm text-gray-600">
+                      <Clock className="w-4 h-4" />
+                      <span>{event.time}</span>
+                    </div>
+                  </div>
+                  
+                  <span className={`px-3 py-1 rounded-full text-xs font-medium bg-${getTypeColor(event.type)}-100 text-${getTypeColor(event.type)}-700`}>
+                    {getTypeLabel(event.type)}
+                  </span>
+                </div>
+
+                <p className="text-gray-600 text-sm mb-4 line-clamp-2">
+                  {event.description}
+                </p>
+
+                <div className="flex items-center justify-between">
+                  <div className="text-sm text-gray-600">
+                    <span className="font-medium">Ustadz:</span> {event.ustadz}
+                  </div>
+                  
+                  <div className="flex items-center space-x-1 text-sm text-gray-500">
+                    <Users className="w-4 h-4" />
+                    <span>{event.attendees}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default EventList;
